@@ -12,10 +12,11 @@ export function Halaman({ children }: { children: ReactNode }) {
           </span>
           Dompet Berdua
         </h1>
-        <nav className="mt-3 flex gap-4 text-sm font-semibold" aria-label="Menu">
+        <nav className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold" aria-label="Menu">
           <Link href="/">Beranda</Link>
           <Link href="/catat">Catat</Link>
           <Link href="/transaksi">Transaksi</Link>
+          <Link href="/kategori">Kategori</Link>
         </nav>
         <p className="mt-2 rounded-lg bg-soft px-3 py-2 text-xs text-mute">
           Mode contoh: belum ada login. Jangan isi data keuangan asli.

@@ -3,6 +3,13 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ambilKonteks, adaDatabase, COOKIE_PENCATAT } from "@/lib/konteks";
+import {
+  arsipkanKategori,
+  GalatKategori,
+  pulihkanKategori,
+  tambahKategori,
+  ubahKategori as ubahKategoriData,
+} from "@/lib/kategori";
 import { siapkanDatabase } from "@/lib/migrasi";
 import { bacaRupiah } from "@/lib/rupiah";
 import {
@@ -101,7 +108,7 @@ export async function hapus(formData: FormData) {
 /** Langkah eksplisit: dijalankan hanya saat tombol "Siapkan database" ditekan. */
 export async function siapkanDb(formData: FormData) {
   const kembali = teks(formData, "kembali");
-  const tujuan = /^\/(catat|transaksi)?$/.test(kembali) ? kembali : "/catat";
+  const tujuan = /^\/(catat|transaksi|kategori)?$/.test(kembali) ? kembali : "/catat";
   if (!adaDatabase()) redirect(dengan(tujuan, "galat", "DB_TIDAK_ADA"));
   let galat: string | null = null;
   try {
@@ -111,4 +118,57 @@ export async function siapkanDb(formData: FormData) {
     galat = "SIAPKAN_GAGAL";
   }
   redirect(galat ? dengan(tujuan, "galat", galat) : tujuan);
+}
+
+// ---- Kategori ----
+
+async function jalankanKategori(
+  kerja: (k: Awaited<ReturnType<typeof ambilKonteks>>) => Promise<void>,
+  pesanOk: string,
+) {
+  if (!adaDatabase()) redirect("/kategori?galat=DB_TIDAK_ADA");
+  let galat: string | null = null;
+  try {
+    await kerja(await ambilKonteks());
+  } catch (e) {
+    if (e instanceof GalatKategori) galat = e.kode;
+    else {
+      console.error("Galat tak terduga di kategori:", (e as Error)?.name);
+      galat = "GALAT_SERVER";
+    }
+  }
+  redirect(galat ? `/kategori?galat=${galat}` : `/kategori?ok=${pesanOk}`);
+}
+
+export async function tambahKat(formData: FormData) {
+  await jalankanKategori(
+    (k) =>
+      tambahKategori(k.db, k.keluarga.id, {
+        nama: teks(formData, "nama"),
+        pos: teks(formData, "pos"),
+        wajib: formData.get("wajib") === "on",
+      }).then(() => undefined),
+    "ditambah",
+  );
+}
+
+export async function ubahKat(formData: FormData) {
+  await jalankanKategori(
+    (k) =>
+      ubahKategoriData(k.db, k.keluarga.id, teks(formData, "id"), {
+        nama: teks(formData, "nama"),
+        pos: teks(formData, "pos"),
+        kataKunci: teks(formData, "kataKunci"),
+        wajib: formData.get("wajib") === "on",
+      }).then(() => undefined),
+    "disimpan",
+  );
+}
+
+export async function arsipKat(formData: FormData) {
+  await jalankanKategori((k) => arsipkanKategori(k.db, k.keluarga.id, teks(formData, "id")), "diarsipkan");
+}
+
+export async function pulihKat(formData: FormData) {
+  await jalankanKategori((k) => pulihkanKategori(k.db, k.keluarga.id, teks(formData, "id")), "dipulihkan");
 }
