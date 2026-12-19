@@ -15,7 +15,8 @@ Tahap 1 (Data dasar):
 
 - [x] 1-1 Skema data dasar dan 19 kategori bawaan
 - [x] 1-2 Catat transaksi (keluar, masuk, pindah) dan daftar terbaru di `/catat`
-- [ ] Daftar Transaksi dengan saring/ubah kategori/hapus, kelola kategori, budget, dan persentase pos
+- [x] 1-3 Daftar Transaksi di `/transaksi`: per bulan, saring kategori dan orang, ubah kategori, hapus dengan konfirmasi
+- [ ] Kelola kategori, budget, dan persentase pos
 - Login Google, buat keluarga, dan undangan pasangan sudah pernah dibuat (PR #5 dan #6) lalu **dihapus sementara** atas permintaan pemilik produk. Tabel `household`, `member`, dan `invitation` tetap ada di skema dan migrasi supaya bisa dipakai lagi. Kodenya ada di riwayat git.
 
 Selama login belum ada, **jangan simpan data keuangan asli**: siapa pun yang tahu alamatnya bisa membuka aplikasi. Fitur yang menyimpan data baru boleh dikerjakan setelah ada cara masuk.

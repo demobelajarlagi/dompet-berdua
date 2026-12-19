@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt } from "drizzle-orm";
+import { and, desc, eq, gte, lt, type SQL } from "drizzle-orm";
 import { category, member, transaction } from "@/db/schema";
 import type { AppDb } from "@/db/seed";
 import { MAKS_RUPIAH } from "@/lib/rupiah";
@@ -15,7 +15,9 @@ export type KodeGalatTransaksi =
   | "KATEGORI_DIARSIPKAN"
   | "PENCATAT_TIDAK_DITEMUKAN"
   | "SUMBER_DANA_TIDAK_DITEMUKAN"
-  | "KETERANGAN_TERLALU_PANJANG";
+  | "KETERANGAN_TERLALU_PANJANG"
+  | "TRANSAKSI_TIDAK_DITEMUKAN"
+  | "UANG_MASUK_TANPA_KATEGORI";
 
 export class GalatTransaksi extends Error {
   constructor(public readonly kode: KodeGalatTransaksi) {
@@ -151,4 +153,99 @@ export async function transaksiBulan(db: AppDb, keluargaId: string, bulan: strin
         lt(transaction.date, akhir),
       ),
     );
+}
+
+export type SaringTransaksi = {
+  /** YYYY-MM */
+  bulan: string;
+  /** Hanya uang keluar di kategori ini (seperti prototipe). */
+  kategoriId?: string | null;
+  /** Hanya transaksi yang dicatat anggota ini. */
+  pencatatId?: string | null;
+};
+
+/** Transaksi satu bulan milik satu keluarga, tanggal terbaru dulu, dengan saringan. */
+export async function daftarTransaksi(
+  db: AppDb,
+  keluargaId: string,
+  saring: SaringTransaksi,
+) {
+  const [t, b] = saring.bulan.split("-").map(Number);
+  const awal = `${saring.bulan}-01`;
+  const akhir = b === 12 ? `${t + 1}-01-01` : `${t}-${String(b + 1).padStart(2, "0")}-01`;
+  const syarat: SQL[] = [
+    eq(transaction.householdId, keluargaId),
+    gte(transaction.date, awal),
+    lt(transaction.date, akhir),
+  ];
+  if (saring.kategoriId) {
+    syarat.push(eq(transaction.type, "keluar"), eq(transaction.categoryId, saring.kategoriId));
+  }
+  if (saring.pencatatId) syarat.push(eq(transaction.recordedBy, saring.pencatatId));
+  return db
+    .select({
+      id: transaction.id,
+      tanggal: transaction.date,
+      jenis: transaction.type,
+      keterangan: transaction.description,
+      jumlah: transaction.amount,
+      kategoriId: transaction.categoryId,
+      kategori: category.name,
+      pencatatId: transaction.recordedBy,
+      sumberDanaId: transaction.fundSource,
+      sumber: transaction.source,
+    })
+    .from(transaction)
+    .leftJoin(category, eq(category.id, transaction.categoryId))
+    .where(and(...syarat))
+    .orderBy(desc(transaction.date), desc(transaction.createdAt));
+}
+
+/**
+ * Mengubah kategori transaksi. `kategoriId` berupa id kategori (jadi uang keluar)
+ * atau "pindah" (jadi pindah uang, bukan pengeluaran). Uang masuk tidak punya kategori.
+ */
+export async function ubahKategoriTransaksi(
+  db: AppDb,
+  keluargaId: string,
+  transaksiId: string,
+  kategoriId: string,
+) {
+  const [tx] = await db
+    .select({ id: transaction.id, jenis: transaction.type })
+    .from(transaction)
+    .where(and(eq(transaction.id, transaksiId), eq(transaction.householdId, keluargaId)));
+  if (!tx) throw new GalatTransaksi("TRANSAKSI_TIDAK_DITEMUKAN");
+  if (tx.jenis === "masuk") throw new GalatTransaksi("UANG_MASUK_TANPA_KATEGORI");
+
+  if (kategoriId === "pindah") {
+    await db
+      .update(transaction)
+      .set({ type: "pindah", categoryId: null })
+      .where(and(eq(transaction.id, tx.id), eq(transaction.householdId, keluargaId)));
+    return;
+  }
+  const [k] = await db
+    .select({ id: category.id, archivedAt: category.archivedAt })
+    .from(category)
+    .where(and(eq(category.id, kategoriId), eq(category.householdId, keluargaId)));
+  if (!k) throw new GalatTransaksi("KATEGORI_TIDAK_DITEMUKAN");
+  if (k.archivedAt) throw new GalatTransaksi("KATEGORI_DIARSIPKAN");
+  await db
+    .update(transaction)
+    .set({ type: "keluar", categoryId: k.id })
+    .where(and(eq(transaction.id, tx.id), eq(transaction.householdId, keluargaId)));
+}
+
+/** Menghapus satu transaksi milik keluarga ini. Id keluarga lain dianggap tidak ditemukan. */
+export async function hapusTransaksi(
+  db: AppDb,
+  keluargaId: string,
+  transaksiId: string,
+) {
+  const hapus = await db
+    .delete(transaction)
+    .where(and(eq(transaction.id, transaksiId), eq(transaction.householdId, keluargaId)))
+    .returning({ id: transaction.id });
+  if (hapus.length === 0) throw new GalatTransaksi("TRANSAKSI_TIDAK_DITEMUKAN");
 }

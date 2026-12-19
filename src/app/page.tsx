@@ -10,6 +10,9 @@ export default function Beranda() {
       <Link href="/catat" className={`${tombolUtama} mt-4 block text-center`}>
         Catat transaksi
       </Link>
+      <Link href="/transaksi" className="mt-2 block rounded-xl border border-line bg-card px-4 py-3 text-center font-semibold">
+        Lihat transaksi
+      </Link>
     </Halaman>
   );
 }
