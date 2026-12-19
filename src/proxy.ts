@@ -3,7 +3,11 @@ import { auth } from "@/auth";
 import { decideAccess } from "@/lib/access";
 
 export default auth((req) => {
-  const decision = decideAccess(req.nextUrl.pathname, Boolean(req.auth));
+  const decision = decideAccess(
+    req.nextUrl.pathname,
+    Boolean(req.auth),
+    req.nextUrl.search,
+  );
   if (decision.action === "redirect") {
     return NextResponse.redirect(new URL(decision.to, req.nextUrl));
   }
