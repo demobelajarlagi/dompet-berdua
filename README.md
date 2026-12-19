@@ -10,6 +10,11 @@ Tahap 0 (Fondasi), satu fitur satu cabang:
 - [x] Proyek Next.js (TypeScript, Tailwind)
 - [x] Database Postgres dan migrasi
 - [x] Deploy ke Vercel (halaman awal terbuka tanpa login)
+
+Tahap 1 (Data dasar):
+
+- [x] 1-1 Skema data dasar dan 19 kategori bawaan
+- [ ] Catat transaksi, daftar Transaksi, kelola kategori, budget, dan persentase pos (butuh keputusan login, lihat di atas)
 - Login Google, buat keluarga, dan undangan pasangan sudah pernah dibuat (PR #5 dan #6) lalu **dihapus sementara** atas permintaan pemilik produk. Tabel `household`, `member`, dan `invitation` tetap ada di skema dan migrasi supaya bisa dipakai lagi. Kodenya ada di riwayat git.
 
 Selama login belum ada, **jangan simpan data keuangan asli**: siapa pun yang tahu alamatnya bisa membuka aplikasi. Fitur yang menyimpan data baru boleh dikerjakan setelah ada cara masuk.
@@ -33,8 +38,12 @@ npm test
 
 ## Database
 
-Skema ada di `src/db/schema.ts` (Drizzle ORM). Tabel saat ini: `household`, `member`, dan `invitation`.
-Satu keluarga paling banyak dua anggota: peran `suami` dan `istri` masing-masing hanya boleh dipakai sekali per keluarga, dan satu akun hanya boleh di satu keluarga. Tabel ini belum dipakai kode aplikasi sampai login dikembalikan.
+Skema ada di `src/db/schema.ts` (Drizzle ORM). Tabel saat ini: `household`, `member`, `invitation`, `category`, `pos_share`, `budget_limit`, `category_rule`, dan `transaction`.
+Satu keluarga paling banyak dua anggota: peran `suami` dan `istri` masing-masing hanya boleh dipakai sekali per keluarga, dan satu akun hanya boleh di satu keluarga. Tabel `member` dan `invitation` belum dipakai kode aplikasi sampai login dikembalikan.
+
+Isolasi antar keluarga dijaga database: setiap tabel membawa `household_id`, dan rujukan ke kategori atau anggota memakai kunci gabungan `(id, household_id)`, jadi transaksi, budget, dan aturan tidak bisa menunjuk kategori atau anggota milik keluarga lain. Jumlah uang bilangan bulat rupiah (`bigint`) dan harus positif; uang keluar wajib punya kategori; persentase pos harus berjumlah 100.
+
+Keluarga baru diisi dengan `seedHousehold` (`src/db/seed.ts`): 19 kategori bawaan di tiga pos (daftar di `src/lib/default-categories.ts`, disalin dari prototipe) dan persentase 50/30/20.
 
 Menjalankan lokal dengan database kosong:
 
