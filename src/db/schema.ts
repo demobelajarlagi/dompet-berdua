@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -105,6 +106,10 @@ export const category = pgTable(
     unique("category_id_household_unique").on(t.id, t.householdId),
     unique("category_household_default_key_unique").on(t.householdId, t.defaultKey),
     check("category_name_not_blank", sql`length(btrim(${t.name})) > 0`),
+    // Dua kategori aktif tidak boleh bernama sama (huruf besar/kecil tidak dibedakan).
+    uniqueIndex("category_household_active_name_unique")
+      .on(t.householdId, sql`lower(${t.name})`)
+      .where(sql`${t.archivedAt} is null`),
   ],
 );
 

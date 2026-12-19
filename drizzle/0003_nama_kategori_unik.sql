@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "category_household_active_name_unique" ON "category" USING btree ("household_id",lower("name")) WHERE "category"."archived_at" is null;
