@@ -14,7 +14,8 @@ Tahap 0 (Fondasi), satu fitur satu cabang:
 Tahap 1 (Data dasar):
 
 - [x] 1-1 Skema data dasar dan 19 kategori bawaan
-- [ ] Catat transaksi, daftar Transaksi, kelola kategori, budget, dan persentase pos (butuh keputusan login, lihat di atas)
+- [x] 1-2 Catat transaksi (keluar, masuk, pindah) dan daftar terbaru di `/catat`
+- [ ] Daftar Transaksi dengan saring/ubah kategori/hapus, kelola kategori, budget, dan persentase pos
 - Login Google, buat keluarga, dan undangan pasangan sudah pernah dibuat (PR #5 dan #6) lalu **dihapus sementara** atas permintaan pemilik produk. Tabel `household`, `member`, dan `invitation` tetap ada di skema dan migrasi supaya bisa dipakai lagi. Kodenya ada di riwayat git.
 
 Selama login belum ada, **jangan simpan data keuangan asli**: siapa pun yang tahu alamatnya bisa membuka aplikasi. Fitur yang menyimpan data baru boleh dikerjakan setelah ada cara masuk.
@@ -35,6 +36,12 @@ npm run lint
 npm run build
 npm test
 ```
+
+## Mode contoh (tanpa login)
+
+Pemilik produk memilih lanjut membangun tanpa login. Selama itu aplikasi memakai satu **keluarga contoh** (suami dan istri, 19 kategori bawaan) yang dibuat otomatis di database saat `/catat` pertama dibuka (`src/lib/keluarga-contoh.ts`). "Siapa yang mencatat" dipilih lewat tombol Suami/Istri (disimpan di cookie), sebagai pengganti akun yang masuk. Seluruh pemetaan ini ada di satu fungsi, `ambilKonteks` di `src/lib/konteks.ts`; saat login kembali, hanya fungsi itu yang diganti. Fungsi data (`src/lib/transaksi.ts`) selalu menerima id keluarga dan memeriksa bahwa kategori dan anggota milik keluarga itu.
+
+**Jangan isi data keuangan asli** selama mode ini: siapa pun yang tahu alamatnya bisa melihat dan menambah data. Tanpa `DATABASE_URL`, `/catat` hanya menampilkan pemberitahuan bahwa database belum tersambung.
 
 ## Database
 
