@@ -10,8 +10,10 @@ import {
   tambahKategori,
   ubahKategori as ubahKategoriData,
 } from "@/lib/kategori";
+import { GalatBudget, simpanBudget, simpanPorsi } from "@/lib/budget";
 import { siapkanDatabase } from "@/lib/migrasi";
-import { bacaRupiah } from "@/lib/rupiah";
+import { bacaBudget, bacaRupiah } from "@/lib/rupiah";
+import { bulanValid } from "@/lib/tanggal";
 import {
   catatTransaksi,
   GalatTransaksi,
@@ -108,7 +110,7 @@ export async function hapus(formData: FormData) {
 /** Langkah eksplisit: dijalankan hanya saat tombol "Siapkan database" ditekan. */
 export async function siapkanDb(formData: FormData) {
   const kembali = teks(formData, "kembali");
-  const tujuan = /^\/(catat|transaksi|kategori)?$/.test(kembali) ? kembali : "/catat";
+  const tujuan = /^\/(catat|transaksi|kategori|budget)?$/.test(kembali) ? kembali : "/catat";
   if (!adaDatabase()) redirect(dengan(tujuan, "galat", "DB_TIDAK_ADA"));
   let galat: string | null = null;
   try {
@@ -171,4 +173,67 @@ export async function arsipKat(formData: FormData) {
 
 export async function pulihKat(formData: FormData) {
   await jalankanKategori((k) => pulihkanKategori(k.db, k.keluarga.id, teks(formData, "id")), "dipulihkan");
+}
+
+// ---- Budget dan persentase pos ----
+
+function alamatBudget(bulan: string, ekstra: Record<string, string>): string {
+  const q = new URLSearchParams(ekstra);
+  if (bulanValid(bulan)) q.set("bulan", bulan);
+  return `/budget?${q.toString()}`;
+}
+
+export async function simpanPorsiAksi(formData: FormData) {
+  const bulan = teks(formData, "bulan");
+  if (!adaDatabase()) redirect(alamatBudget(bulan, { galat: "DB_TIDAK_ADA" }));
+  const angka = (nama: string) => {
+    const t = teks(formData, nama).trim();
+    return /^\d{1,3}$/.test(t) ? Number(t) : Number.NaN;
+  };
+  const porsi = { living: angka("living"), saving: angka("saving"), playing: angka("playing") };
+  let tujuan = alamatBudget(bulan, { ok: "porsi" });
+  try {
+    const k = await ambilKonteks();
+    await simpanPorsi(k.db, k.keluarga.id, porsi);
+  } catch (e) {
+    if (e instanceof GalatBudget) {
+      tujuan = alamatBudget(bulan, {
+        galat: e.kode,
+        ...(e.rincian !== undefined ? { total: String(e.rincian) } : {}),
+      });
+    } else {
+      console.error("Galat tak terduga di porsi:", (e as Error)?.name);
+      tujuan = alamatBudget(bulan, { galat: "GALAT_SERVER" });
+    }
+  }
+  redirect(tujuan);
+}
+
+export async function simpanBudgetAksi(formData: FormData) {
+  const bulan = teks(formData, "bulan");
+  if (!adaDatabase()) redirect(alamatBudget(bulan, { galat: "DB_TIDAK_ADA" }));
+
+  const nilai = new Map<string, number>();
+  for (const [kunci, v] of formData.entries()) {
+    if (!kunci.startsWith("b-") || typeof v !== "string") continue;
+    const h = bacaBudget(v);
+    if (!h.ok) {
+      const nama = teks(formData, `n-${kunci.slice(2)}`);
+      redirect(alamatBudget(bulan, { galat: "JUMLAH_TIDAK_VALID", nama }));
+    }
+    nilai.set(kunci.slice(2), h.nilai);
+  }
+
+  let tujuan = alamatBudget(bulan, { ok: "budget" });
+  try {
+    const k = await ambilKonteks();
+    await simpanBudget(k.db, k.keluarga.id, bulan, nilai);
+  } catch (e) {
+    if (e instanceof GalatBudget) tujuan = alamatBudget(bulan, { galat: e.kode });
+    else {
+      console.error("Galat tak terduga di budget:", (e as Error)?.name);
+      tujuan = alamatBudget(bulan, { galat: "GALAT_SERVER" });
+    }
+  }
+  redirect(tujuan);
 }

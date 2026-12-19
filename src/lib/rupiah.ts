@@ -23,6 +23,16 @@ export function bacaRupiah(teks: string): HasilRupiah {
   return { ok: true, nilai };
 }
 
+/**
+ * Untuk isian budget: kosong atau 0 berarti "tanpa budget" (0). Selain itu aturannya
+ * sama dengan `bacaRupiah`: bilangan bulat saja, tidak negatif.
+ */
+export function bacaBudget(teks: string): HasilRupiah {
+  const bersih = teks.replace(/^\s*rp\.?\s*/i, "").replace(/\s+/g, "");
+  if (bersih === "" || /^0+$/.test(bersih)) return { ok: true, nilai: 0 };
+  return bacaRupiah(teks);
+}
+
 const formatRupiah = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 0 });
 
 /** 1250000 menjadi "Rp 1.250.000". */

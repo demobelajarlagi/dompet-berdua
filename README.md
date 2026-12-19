@@ -17,7 +17,7 @@ Tahap 1 (Data dasar):
 - [x] 1-2 Catat transaksi (keluar, masuk, pindah) dan daftar terbaru di `/catat`
 - [x] 1-3 Daftar Transaksi di `/transaksi`: per bulan, saring kategori dan orang, ubah kategori, hapus dengan konfirmasi
 - [x] 1-4 Kelola kategori di `/kategori`: tambah (pos wajib dipilih), ganti nama, pindah pos, kata kunci, penanda wajib, arsipkan dan pulihkan
-- [ ] 1-5 Budget per kategori dan persentase pos
+- [x] 1-5 Budget per kategori dan persentase pos di `/budget`
 - Login Google, buat keluarga, dan undangan pasangan sudah pernah dibuat (PR #5 dan #6) lalu **dihapus sementara** atas permintaan pemilik produk. Tabel `household`, `member`, dan `invitation` tetap ada di skema dan migrasi supaya bisa dipakai lagi. Kodenya ada di riwayat git.
 
 Selama login belum ada, **jangan simpan data keuangan asli**: siapa pun yang tahu alamatnya bisa membuka aplikasi. Fitur yang menyimpan data baru boleh dikerjakan setelah ada cara masuk.
@@ -38,6 +38,13 @@ npm run lint
 npm run build
 npm test
 ```
+
+## Budget dan persentase pos
+
+- Persentase pos (Living/Saving/Playing, bawaan 50/30/20) hanya tersimpan bila bilangan bulat 0 sampai 100 dan totalnya tepat 100. Database juga menolak total selain 100.
+- Budget diatur per kategori mulai bulan yang dilihat dan **berlaku terus ke bulan berikutnya sampai diubah**: nilai pada bulan terbaru yang tidak lebih baru dari bulan itu (padanan `limitOf` di prototipe, fungsi murni `batasBerlaku` di `src/lib/budget-aturan.ts`). Mengubah di bulan baru tidak mengubah bulan lama. Mengosongkan atau mengisi 0 berarti tanpa budget mulai bulan itu.
+- Hanya kategori yang nilainya berbeda dari yang berlaku yang ditulis, dan semuanya disimpan dalam satu transaksi (satu isian tidak valid membatalkan semuanya).
+- Nilai rupiah jatah pos dan pembandingannya dengan budget menunggu tahap 2 (butuh aturan pemasukan acuan).
 
 ## Mode contoh (tanpa login)
 
