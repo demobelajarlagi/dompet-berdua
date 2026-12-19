@@ -8,7 +8,7 @@ Brief lengkap ada di [`HANDOFF.md`](HANDOFF.md). Prototipe acuan perilaku ada di
 Tahap 0 (Fondasi) sedang dikerjakan, satu fitur satu cabang:
 
 - [x] Proyek Next.js (TypeScript, Tailwind)
-- [ ] Database Postgres dan migrasi
+- [x] Database Postgres dan migrasi
 - [ ] Login Google untuk dua email
 - [ ] Buat keluarga dan undang pasangan
 - [ ] Deploy ke Vercel
@@ -27,11 +27,40 @@ Buka http://localhost:3000. Perintah lain:
 ```bash
 npm run lint
 npm run build
+npm test
 ```
+
+## Database
+
+Skema ada di `src/db/schema.ts` (Drizzle ORM). Tabel saat ini: `household` dan `member`.
+Satu keluarga paling banyak dua anggota: peran `suami` dan `istri` masing-masing hanya boleh dipakai sekali per keluarga, dan satu akun hanya boleh di satu keluarga. Id akun di `member.user_id` adalah id dari penyedia login (klaim `sub` Google).
+
+Menjalankan lokal dengan database kosong:
+
+```bash
+cp .env.example .env.local
+# isi DATABASE_URL dengan database Postgres kosong, lalu:
+npm run db:migrate
+```
+
+Setelah mengubah skema, buat berkas migrasi lalu jalankan secara eksplisit:
+
+```bash
+npm run db:generate
+npm run db:migrate
+```
+
+Migrasi tidak pernah jalan otomatis saat build. Jalankan `npm run db:migrate` sendiri, terhadap `DATABASE_URL` yang dituju, sebelum atau sesudah deploy.
+
+Tes database (`npm test`) memakai PGlite di memori, jadi tidak butuh Postgres terpasang dan tidak menyentuh database asli.
 
 ## Environment variable
 
-Lihat `.env.example`. Setiap variabel baru dicatat di sini saat fiturnya ditambahkan. Saat ini belum ada variabel yang wajib.
+Lihat `.env.example`. Setiap variabel baru dicatat di sini saat fiturnya ditambahkan.
+
+| Variabel | Fungsi | Sejak |
+| --- | --- | --- |
+| `DATABASE_URL` | Alamat database Postgres | Fitur 0-2 |
 
 ## Asumsi (dari bagian "Risiko dan keputusan terbuka" di HANDOFF.md)
 
