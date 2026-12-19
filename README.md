@@ -5,13 +5,13 @@ Brief lengkap ada di [`HANDOFF.md`](HANDOFF.md). Prototipe acuan perilaku ada di
 
 ## Status
 
-Tahap 0 (Fondasi) sedang dikerjakan, satu fitur satu cabang:
+Tahap 0 (Fondasi) selesai dari sisi kode, satu fitur satu cabang:
 
 - [x] Proyek Next.js (TypeScript, Tailwind)
 - [x] Database Postgres dan migrasi
 - [x] Login Google untuk dua email
 - [x] Buat keluarga dan undang pasangan
-- [ ] Deploy ke Vercel
+- [x] Deploy ke Vercel (kode dan panduan siap; langkah memasang database dan login Google di produksi dilakukan pemilik, lihat bagian Deploy)
 
 ## Menjalankan lokal
 
@@ -90,6 +90,67 @@ Membuat OAuth client:
 4. Salin Client ID dan secret ke `AUTH_GOOGLE_ID` dan `AUTH_GOOGLE_SECRET` (di `.env.local` untuk lokal, di pengaturan Environment Variables Vercel untuk produksi).
 
 Catatan: selama layar persetujuan berstatus Testing, hanya test user yang bisa masuk dan sesi Google dapat kedaluwarsa lebih cepat. Untuk dua orang itu cukup.
+
+## Deploy ke Vercel
+
+Proyek Vercel `dompet-berdua` sudah terhubung ke repo ini: setiap push ke `main` jadi deploy produksi, setiap cabang jadi preview. Pengaturan yang sudah diatur: framework Next.js, region fungsi `sin1` (Singapura, dekat pengguna), Vercel Authentication hanya untuk preview (produksi tetap dilindungi oleh login Google aplikasi sendiri).
+
+Yang belum ada sampai dua langkah di bawah dikerjakan: database dan variabel rahasia. Tanpa keduanya halaman `/masuk` tampil, tetapi masuk dan halaman lain gagal dengan `MissingSecret`.
+
+### 1. Database
+
+1. Di dashboard Vercel, buka proyek, tab Storage, lalu tambahkan Postgres lewat Marketplace (misalnya Neon). Pilih region Singapura.
+2. Hubungkan ke proyek. Vercel mengisi `DATABASE_URL` (atau `POSTGRES_URL`). Pastikan variabel yang dipakai aplikasi bernama `DATABASE_URL`; bila beda, tambahkan `DATABASE_URL` dengan nilai yang sama.
+3. Pisahkan data: environment **Production** memakai database asli keluarga. **Preview** dan Development memakai database terpisah berisi data contoh. Jangan pernah mengisi data keuangan asli ke preview.
+
+### 2. Variabel rahasia
+
+Isi di Settings, Environment Variables. Nilai rahasia tidak pernah masuk repo atau chat.
+
+| Variabel | Production | Preview |
+| --- | --- | --- |
+| `DATABASE_URL` | database asli | database contoh |
+| `AUTH_SECRET` | hasil `openssl rand -base64 32` | nilai berbeda |
+| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | dari OAuth client | boleh sama |
+| `ALLOWED_EMAILS` | dua email keluarga | email uji |
+
+Di Google Cloud Console tambahkan redirect URI `https://dompet-berdua-demo-belajarlagi.vercel.app/api/auth/callback/google` (atau domain sendiri bila ada).
+
+### 3. Migrasi
+
+Migrasi tidak jalan saat build. Jalankan sekali dari komputer, terhadap database yang dituju:
+
+```bash
+DATABASE_URL='postgres://...' npm run db:migrate
+```
+
+Ulangi setiap kali ada berkas baru di `drizzle/`. Aman dijalankan berulang.
+
+### 4. Redeploy lalu uji asap dengan dua akun
+
+Variabel baru baru terbaca oleh deploy berikutnya: buat deploy ulang dari dashboard. Lalu, di produksi:
+
+1. Akun A (misalnya suami) membuka alamat produksi dari HP, masuk dengan Google, membuat keluarga, lalu membuat tautan undangan.
+2. Akun B membuka tautan itu, masuk dengan Google, memilih nama, dan bergabung.
+3. Keduanya muat ulang dan melihat keluarga yang sama dengan dua anggota. Orang ketiga yang membuka tautan melihat pesan sudah dipakai.
+4. Periksa tidak ada halaman yang bergeser ke samping di HP.
+
+Ini satu-satunya cara menguji putaran login Google yang sebenarnya.
+
+### Skrip uji dua akun otomatis
+
+`e2e/dua-akun.cjs` menjalankan alur yang sama di layar 390 px, tetapi dengan cookie sesi buatan (ditandatangani `AUTH_SECRET`), jadi tidak menguji Google. Cocok untuk memeriksa build lokal atau preview setelah perubahan.
+
+```bash
+npm run build && npm start        # di terminal lain, dengan .env.local yang benar
+BASE_URL=http://localhost:3000 AUTH_SECRET=<sama dengan server> npm run e2e
+```
+
+Peringatan: skrip membuat keluarga uji di database yang dituju. Pakai database uji, **jangan** database keluarga asli. Butuh paket `playwright` dan Chromium terpasang.
+
+### Catatan nanti
+
+Pembacaan nota (tahap 4) memanggil API Claude dan bisa lebih lama dari batas fungsi bawaan. Saat fiturnya dibuat, atur `maxDuration` pada rute itu.
 
 ## Environment variable
 
