@@ -6,7 +6,9 @@ import { category } from "@/db/schema";
 import { gantiPencatat } from "@/app/actions";
 import { Galat, Halaman, tombolBiasa } from "@/components/kartu";
 import { FormCatat } from "@/components/form-catat";
-import { adaDatabase, ambilKonteks } from "@/lib/konteks";
+import { PanelPenyimpanan } from "@/components/panel-penyimpanan";
+import { ambilKonteks } from "@/lib/konteks";
+import { statusPenyimpanan } from "@/lib/migrasi";
 import { pesanTransaksi } from "@/lib/pesan-transaksi";
 import { tampilRupiah } from "@/lib/rupiah";
 import { hariIniJakarta } from "@/lib/tanggal";
@@ -23,14 +25,12 @@ async function Isi({
   await connection();
   const { galat, ok } = await searchParams;
 
-  if (!adaDatabase()) {
+  const status = await statusPenyimpanan();
+  if (status !== "siap") {
     return (
       <>
-        <p className="mt-3 text-sm text-mute">
-          Database belum tersambung, jadi halaman ini belum bisa dipakai. Lihat README bagian
-          &quot;Deploy ke Vercel&quot;.
-        </p>
-        <Link href="/" className={`${tombolBiasa} mt-4 inline-block`}>Kembali</Link>
+        <Galat pesan={pesanTransaksi(galat)} />
+        <PanelPenyimpanan status={status} kembali="/catat" />
       </>
     );
   }

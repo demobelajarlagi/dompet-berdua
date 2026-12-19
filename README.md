@@ -42,7 +42,7 @@ npm test
 
 Pemilik produk memilih lanjut membangun tanpa login. Selama itu aplikasi memakai satu **keluarga contoh** (suami dan istri, 19 kategori bawaan) yang dibuat otomatis di database saat `/catat` pertama dibuka (`src/lib/keluarga-contoh.ts`). "Siapa yang mencatat" dipilih lewat tombol Suami/Istri (disimpan di cookie), sebagai pengganti akun yang masuk. Seluruh pemetaan ini ada di satu fungsi, `ambilKonteks` di `src/lib/konteks.ts`; saat login kembali, hanya fungsi itu yang diganti. Fungsi data (`src/lib/transaksi.ts`) selalu menerima id keluarga dan memeriksa bahwa kategori dan anggota milik keluarga itu.
 
-**Jangan isi data keuangan asli** selama mode ini: siapa pun yang tahu alamatnya bisa melihat dan menambah data. Tanpa `DATABASE_URL`, `/catat` hanya menampilkan pemberitahuan bahwa database belum tersambung.
+**Jangan isi data keuangan asli** selama mode ini: siapa pun yang tahu alamatnya bisa melihat dan menambah data. Tanpa database, halaman Catat dan Transaksi menampilkan petunjuk menyambungkannya. Bila database tersambung tetapi tabelnya belum ada, muncul tombol "Siapkan database".
 
 ## Database
 
@@ -76,19 +76,23 @@ Tes skema (`npm test`) memakai PGlite di memori, jadi tidak butuh Postgres terpa
 
 Proyek Vercel `dompet-berdua` terhubung ke repo ini: setiap push ke `main` jadi deploy produksi, setiap cabang jadi preview. Pengaturan: framework Next.js, region fungsi `sin1` (Singapura), Vercel Authentication hanya untuk preview.
 
-Saat ini halaman awal terbuka tanpa variabel lingkungan apa pun. Database baru dibutuhkan setelah ada fitur yang menyimpan data.
+Halaman awal terbuka tanpa variabel lingkungan apa pun. Mencatat dan melihat transaksi butuh database (lihat di bawah).
 
-### Database (nanti)
+### Database
 
-1. Di dashboard Vercel, tab Storage, tambahkan Postgres lewat Marketplace (misalnya Neon, region Singapura) dan hubungkan ke proyek.
-2. Pastikan variabel `DATABASE_URL` terisi. Production memakai database asli, Preview database terpisah berisi data contoh. Jangan mengisi data keuangan asli ke preview.
-3. Jalankan migrasi sekali dari komputer, terhadap database yang dituju (tidak jalan otomatis saat build):
+Tanpa login, cukup tiga langkah (sekitar 3 menit), semuanya di dashboard Vercel dan di aplikasi:
+
+1. Buka proyek `dompet-berdua`, tab **Storage**, **Create Database**, pilih **Neon** (Postgres), region Singapura. Hubungkan ke proyek ini untuk semua environment. Vercel mengisi `DATABASE_URL` dan `POSTGRES_URL` sendiri.
+2. **Deploy ulang** (tab Deployments, deploy terbaru, Redeploy) supaya variabel terbaca.
+3. Buka alamat aplikasi, halaman Catat. Karena tabel belum ada, muncul tombol **Siapkan database**. Tekan sekali. Itu menjalankan migrasi dan membuat 19 kategori bawaan saat pertama dipakai. Aman ditekan ulang, dan tombol muncul lagi bila nanti ada migrasi baru.
+
+Migrasi hanya jalan saat tombol itu ditekan (atau `npm run db:migrate`), tidak pernah diam-diam saat build. Production dan Preview sebaiknya memakai database terpisah. Jangan mengisi data keuangan asli ke preview.
+
+Cara lain dari komputer sendiri:
 
 ```bash
 DATABASE_URL='postgres://...' npm run db:migrate
 ```
-
-Ulangi setiap kali ada berkas baru di `drizzle/`. Aman dijalankan berulang.
 
 ### Catatan nanti
 
@@ -100,7 +104,8 @@ Lihat `.env.example`. Setiap variabel baru dicatat di sini saat fiturnya ditamba
 
 | Variabel | Fungsi | Sejak |
 | --- | --- | --- |
-| `DATABASE_URL` | Alamat database Postgres | Fitur 0-2 |
+| `DATABASE_URL` | Alamat database Postgres (atau `POSTGRES_URL`, diisi otomatis oleh integrasi Neon di Vercel) | Fitur 0-2 |
+| `DATABASE_URL_UNPOOLED` | Opsional: alamat langsung tanpa pooler, dipakai untuk migrasi bila ada (diisi otomatis oleh Neon) | Fitur 1-x |
 
 Variabel login (`AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`, `ALLOWED_EMAILS`) ikut dihapus bersama fitur login.
 

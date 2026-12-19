@@ -15,6 +15,7 @@ const PESAN: Record<string, string> = {
   KETERANGAN_TERLALU_PANJANG: "Keterangan terlalu panjang (maksimal 120 huruf).",
   TRANSAKSI_TIDAK_DITEMUKAN: "Transaksi tidak ditemukan. Mungkin sudah dihapus.",
   UANG_MASUK_TANPA_KATEGORI: "Uang masuk tidak punya kategori.",
+  SIAPKAN_GAGAL: "Database belum bisa disiapkan. Pastikan database tersambung ke proyek, lalu coba lagi.",
   GALAT_SERVER: "Terjadi galat di server. Coba lagi sebentar lagi.",
 };
 

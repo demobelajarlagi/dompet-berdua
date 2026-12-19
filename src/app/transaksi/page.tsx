@@ -5,7 +5,9 @@ import { eq } from "drizzle-orm";
 import { category } from "@/db/schema";
 import { PilihKategori, TombolHapus } from "@/components/baris-transaksi";
 import { Galat, Halaman, isian, tombolBiasa } from "@/components/kartu";
-import { adaDatabase, ambilKonteks } from "@/lib/konteks";
+import { PanelPenyimpanan } from "@/components/panel-penyimpanan";
+import { ambilKonteks } from "@/lib/konteks";
+import { statusPenyimpanan } from "@/lib/migrasi";
 import { pesanTransaksi } from "@/lib/pesan-transaksi";
 import { tampilRupiah } from "@/lib/rupiah";
 import { bulanDari, bulanValid, geserBulan, hariIniJakarta, namaBulan, tanggalPendek } from "@/lib/tanggal";
@@ -27,12 +29,13 @@ async function Isi({ searchParams }: { searchParams: Promise<Params> }) {
   await connection();
   const p = await searchParams;
 
-  if (!adaDatabase()) {
+  const status = await statusPenyimpanan();
+  if (status !== "siap") {
     return (
-      <p className="mt-3 text-sm text-mute">
-        Database belum tersambung, jadi halaman ini belum bisa dipakai. Lihat README bagian
-        &quot;Deploy ke Vercel&quot;.
-      </p>
+      <>
+        <Galat pesan={pesanTransaksi(p.galat)} />
+        <PanelPenyimpanan status={status} kembali="/transaksi" />
+      </>
     );
   }
 

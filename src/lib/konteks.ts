@@ -1,11 +1,12 @@
 import { cookies } from "next/headers";
 import { getDb } from "@/db";
+import { alamatDatabase } from "@/db/url";
 import { pastikanKeluargaContoh } from "@/lib/keluarga-contoh";
 
 export const COOKIE_PENCATAT = "sebagai";
 export type Peran = "suami" | "istri";
 
-export const adaDatabase = () => Boolean(process.env.DATABASE_URL);
+export const adaDatabase = () => Boolean(alamatDatabase());
 
 /**
  * Keluarga dan pencatat untuk permintaan ini. Belum ada login, jadi keluarganya

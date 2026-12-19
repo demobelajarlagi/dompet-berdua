@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ambilKonteks, adaDatabase, COOKIE_PENCATAT } from "@/lib/konteks";
+import { siapkanDatabase } from "@/lib/migrasi";
 import { bacaRupiah } from "@/lib/rupiah";
 import {
   catatTransaksi,
@@ -95,4 +96,19 @@ export async function ubahKategori(formData: FormData) {
 
 export async function hapus(formData: FormData) {
   await jalankan(formData, (k) => hapusTransaksi(k.db, k.keluarga.id, teks(formData, "id")));
+}
+
+/** Langkah eksplisit: dijalankan hanya saat tombol "Siapkan database" ditekan. */
+export async function siapkanDb(formData: FormData) {
+  const kembali = teks(formData, "kembali");
+  const tujuan = /^\/(catat|transaksi)?$/.test(kembali) ? kembali : "/catat";
+  if (!adaDatabase()) redirect(dengan(tujuan, "galat", "DB_TIDAK_ADA"));
+  let galat: string | null = null;
+  try {
+    await siapkanDatabase();
+  } catch (e) {
+    console.error("Siapkan database gagal:", (e as Error)?.name);
+    galat = "SIAPKAN_GAGAL";
+  }
+  redirect(galat ? dengan(tujuan, "galat", galat) : tujuan);
 }
