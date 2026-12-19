@@ -17,6 +17,7 @@ export function Halaman({ children }: { children: ReactNode }) {
           <Link href="/catat">Catat</Link>
           <Link href="/transaksi">Transaksi</Link>
           <Link href="/kategori">Kategori</Link>
+          <Link href="/budget">Budget</Link>
         </nav>
         <p className="mt-2 rounded-lg bg-soft px-3 py-2 text-xs text-mute">
           Mode contoh: belum ada login. Jangan isi data keuangan asli.
