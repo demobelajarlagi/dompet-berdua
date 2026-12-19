@@ -16,23 +16,3 @@ export function Halaman({ children }: { children: ReactNode }) {
     </main>
   );
 }
-
-export function Galat({ pesan }: { pesan: string | null }) {
-  if (!pesan) return null;
-  return (
-    <p
-      role="alert"
-      className="mt-3 rounded-xl bg-soft p-3 text-sm font-semibold text-bad"
-    >
-      {pesan}
-    </p>
-  );
-}
-
-export const tombolUtama =
-  "w-full rounded-xl bg-accent px-4 py-3 font-semibold text-accent-ink";
-export const tombolBiasa =
-  "rounded-xl border border-line bg-card px-4 py-2 font-semibold";
-export const isian =
-  "w-full min-w-0 rounded-xl border border-line bg-card px-3 py-2";
-export const labelIsian = "mb-1 block text-xs font-semibold text-mute";
