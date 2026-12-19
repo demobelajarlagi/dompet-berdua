@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bacaRupiah, MAKS_RUPIAH, tampilRupiah } from "../../src/lib/rupiah";
-import { hariIniJakarta, tanggalValid } from "../../src/lib/tanggal";
+import { bulanValid, geserBulan, hariIniJakarta, namaBulan, tanggalPendek, tanggalValid } from "../../src/lib/tanggal";
 
 describe("bacaRupiah", () => {
   it.each([
@@ -55,5 +55,23 @@ describe("tanggal", () => {
     // 31 Des 2026 18:00 UTC = 1 Jan 2027 01:00 WIB
     expect(hariIniJakarta(new Date("2026-12-31T18:00:00Z"))).toBe("2027-01-01");
     expect(hariIniJakarta(new Date("2026-12-31T16:59:00Z"))).toBe("2026-12-31");
+  });
+});
+
+describe("bulan", () => {
+  it("geserBulan melewati batas tahun", () => {
+    expect(geserBulan("2026-12", 1)).toBe("2027-01");
+    expect(geserBulan("2027-01", -1)).toBe("2026-12");
+    expect(geserBulan("2026-05", -5)).toBe("2025-12");
+    expect(geserBulan("2026-05", 0)).toBe("2026-05");
+    expect(geserBulan("2026-01", -13)).toBe("2024-12");
+  });
+  it("bulanValid dan nama", () => {
+    expect(bulanValid("2026-12")).toBe(true);
+    expect(bulanValid("2026-13")).toBe(false);
+    expect(bulanValid("2026-1")).toBe(false);
+    expect(bulanValid("abc")).toBe(false);
+    expect(namaBulan("2026-12")).toBe("Desember 2026");
+    expect(tanggalPendek("2026-12-05")).toBe("5 Des");
   });
 });

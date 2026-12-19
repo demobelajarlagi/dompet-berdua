@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export function Halaman({ children }: { children: ReactNode }) {
@@ -11,6 +12,11 @@ export function Halaman({ children }: { children: ReactNode }) {
           </span>
           Dompet Berdua
         </h1>
+        <nav className="mt-3 flex gap-4 text-sm font-semibold" aria-label="Menu">
+          <Link href="/">Beranda</Link>
+          <Link href="/catat">Catat</Link>
+          <Link href="/transaksi">Transaksi</Link>
+        </nav>
         <p className="mt-2 rounded-lg bg-soft px-3 py-2 text-xs text-mute">
           Mode contoh: belum ada login. Jangan isi data keuangan asli.
         </p>

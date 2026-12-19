@@ -9,7 +9,10 @@ import { seedHousehold } from "../../src/db/seed";
 import { pastikanKeluargaContoh } from "../../src/lib/keluarga-contoh";
 import {
   catatTransaksi,
+  daftarTransaksi,
   GalatTransaksi,
+  hapusTransaksi,
+  ubahKategoriTransaksi,
   transaksiBulan,
   transaksiTerbaru,
 } from "../../src/lib/transaksi";
@@ -145,5 +148,122 @@ describe("keluarga contoh", () => {
     const lagi = await pastikanKeluargaContoh(db);
     expect(lagi.keluarga.id).toBe(id);
     expect(await db.select().from(household).where(eq(household.name, "Keluarga Contoh"))).toHaveLength(1);
+  });
+});
+
+describe("saringan daftar transaksi", () => {
+  async function isi() {
+    const a = await keluarga();
+    const c = (jenis: "keluar" | "masuk" | "pindah", tanggal: string, jumlah: number, ket: string, pencatat = a.suami, kat?: string) =>
+      catatTransaksi(db, a.h.id, pencatat.id, { jenis, tanggal, jumlah, keterangan: ket, kategoriId: kat });
+    await c("keluar", "2026-12-03", 1000, "dapur-suami", a.suami, a.kat("dapur").id);
+    await c("keluar", "2026-12-05", 2000, "dapur-istri", a.istri, a.kat("dapur").id);
+    await c("keluar", "2026-12-07", 3000, "makan-suami", a.suami, a.kat("makan").id);
+    await c("masuk", "2026-12-01", 9000, "gaji", a.istri);
+    await c("pindah", "2026-12-09", 500, "topup", a.suami);
+    await c("keluar", "2026-11-30", 7000, "bulan-lalu", a.suami, a.kat("dapur").id);
+    return a;
+  }
+  const ket = (r: { keterangan: string }[]) => r.map((x) => x.keterangan);
+
+  it("tanpa saringan: semua transaksi bulan itu, tanggal terbaru dulu", async () => {
+    const a = await isi();
+    expect(ket(await daftarTransaksi(db, a.h.id, { bulan: "2026-12" }))).toEqual(
+      ["topup", "makan-suami", "dapur-istri", "dapur-suami", "gaji"],
+    );
+  });
+
+  it("saring kategori: hanya uang keluar di kategori itu", async () => {
+    const a = await isi();
+    expect(ket(await daftarTransaksi(db, a.h.id, { bulan: "2026-12", kategoriId: a.kat("dapur").id }))).toEqual(["dapur-istri", "dapur-suami"]);
+  });
+
+  it("saring orang: hanya yang dicatat anggota itu", async () => {
+    const a = await isi();
+    expect(ket(await daftarTransaksi(db, a.h.id, { bulan: "2026-12", pencatatId: a.istri.id }))).toEqual(["dapur-istri", "gaji"]);
+  });
+
+  it("kategori dan orang digabung", async () => {
+    const a = await isi();
+    expect(ket(await daftarTransaksi(db, a.h.id, { bulan: "2026-12", kategoriId: a.kat("dapur").id, pencatatId: a.suami.id }))).toEqual(["dapur-suami"]);
+  });
+
+  it("bulan lain terpisah, dan keluarga lain tidak ikut", async () => {
+    const a = await isi();
+    const b = await keluarga();
+    expect(ket(await daftarTransaksi(db, a.h.id, { bulan: "2026-11" }))).toEqual(["bulan-lalu"]);
+    expect(await daftarTransaksi(db, b.h.id, { bulan: "2026-12" })).toHaveLength(0);
+    // Saringan dengan kategori keluarga lain tidak membocorkan apa pun.
+    expect(await daftarTransaksi(db, b.h.id, { bulan: "2026-12", kategoriId: a.kat("dapur").id })).toHaveLength(0);
+  });
+});
+
+describe("ubah kategori", () => {
+  const baru = async () => {
+    const a = await keluarga();
+    const keluar = await catatTransaksi(db, a.h.id, a.suami.id, { jenis: "keluar", tanggal: "2026-12-05", jumlah: 4000, kategoriId: a.kat("dapur").id });
+    const masuk = await catatTransaksi(db, a.h.id, a.suami.id, { jenis: "masuk", tanggal: "2026-12-05", jumlah: 4000 });
+    return { ...a, keluar, masuk };
+  };
+
+  it("memindahkan uang keluar ke kategori lain", async () => {
+    const a = await baru();
+    await ubahKategoriTransaksi(db, a.h.id, a.keluar.id, a.kat("makan").id);
+    const [r] = await daftarTransaksi(db, a.h.id, { bulan: "2026-12", kategoriId: a.kat("makan").id });
+    expect(r.id).toBe(a.keluar.id);
+    expect(r.jenis).toBe("keluar");
+  });
+
+  it("mengubah jadi pindah uang (tanpa kategori) dan kembali jadi uang keluar", async () => {
+    const a = await baru();
+    await ubahKategoriTransaksi(db, a.h.id, a.keluar.id, "pindah");
+    let [r] = (await daftarTransaksi(db, a.h.id, { bulan: "2026-12" })).filter((x) => x.id === a.keluar.id);
+    expect([r.jenis, r.kategoriId]).toEqual(["pindah", null]);
+    await ubahKategoriTransaksi(db, a.h.id, a.keluar.id, a.kat("hiburan").id);
+    [r] = (await daftarTransaksi(db, a.h.id, { bulan: "2026-12" })).filter((x) => x.id === a.keluar.id);
+    expect([r.jenis, r.kategoriId]).toEqual(["keluar", a.kat("hiburan").id]);
+  });
+
+  it("jumlah, tanggal, dan pencatat tidak berubah", async () => {
+    const a = await baru();
+    await ubahKategoriTransaksi(db, a.h.id, a.keluar.id, a.kat("makan").id);
+    const [r] = (await daftarTransaksi(db, a.h.id, { bulan: "2026-12" })).filter((x) => x.id === a.keluar.id);
+    expect([r.jumlah, r.tanggal, r.pencatatId]).toEqual([4000, "2026-12-05", a.suami.id]);
+  });
+
+  it("menolak uang masuk, kategori diarsipkan, kategori keluarga lain, dan id sembarang", async () => {
+    const a = await baru();
+    const b = await keluarga();
+    await db.update(category).set({ archivedAt: new Date() }).where(eq(category.id, a.kat("liburan").id));
+    expect(await galat(ubahKategoriTransaksi(db, a.h.id, a.masuk.id, a.kat("makan").id))).toBe("UANG_MASUK_TANPA_KATEGORI");
+    expect(await galat(ubahKategoriTransaksi(db, a.h.id, a.keluar.id, a.kat("liburan").id))).toBe("KATEGORI_DIARSIPKAN");
+    expect(await galat(ubahKategoriTransaksi(db, a.h.id, a.keluar.id, b.kat("makan").id))).toBe("KATEGORI_TIDAK_DITEMUKAN");
+    expect(await galat(ubahKategoriTransaksi(db, a.h.id, "00000000-0000-0000-0000-000000000000", a.kat("makan").id))).toBe("TRANSAKSI_TIDAK_DITEMUKAN");
+  });
+
+  it("keluarga lain tidak bisa mengubah transaksi ini", async () => {
+    const a = await baru();
+    const b = await keluarga();
+    expect(await galat(ubahKategoriTransaksi(db, b.h.id, a.keluar.id, b.kat("makan").id))).toBe("TRANSAKSI_TIDAK_DITEMUKAN");
+    const [r] = (await daftarTransaksi(db, a.h.id, { bulan: "2026-12" })).filter((x) => x.id === a.keluar.id);
+    expect(r.kategoriId).toBe(a.kat("dapur").id);
+  });
+});
+
+describe("hapus transaksi", () => {
+  it("menghapus transaksi sendiri", async () => {
+    const a = await keluarga();
+    const t = await catatTransaksi(db, a.h.id, a.suami.id, { jenis: "masuk", tanggal: "2026-12-05", jumlah: 1000 });
+    await hapusTransaksi(db, a.h.id, t.id);
+    expect(await daftarTransaksi(db, a.h.id, { bulan: "2026-12" })).toHaveLength(0);
+    expect(await galat(hapusTransaksi(db, a.h.id, t.id))).toBe("TRANSAKSI_TIDAK_DITEMUKAN");
+  });
+
+  it("tidak bisa menghapus transaksi keluarga lain walau id-nya ditebak", async () => {
+    const a = await keluarga();
+    const b = await keluarga();
+    const t = await catatTransaksi(db, a.h.id, a.suami.id, { jenis: "masuk", tanggal: "2026-12-05", jumlah: 1000 });
+    expect(await galat(hapusTransaksi(db, b.h.id, t.id))).toBe("TRANSAKSI_TIDAK_DITEMUKAN");
+    expect(await daftarTransaksi(db, a.h.id, { bulan: "2026-12" })).toHaveLength(1);
   });
 });

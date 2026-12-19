@@ -20,3 +20,31 @@ export function tanggalValid(teks: string): boolean {
 export function bulanDari(tanggal: string): string {
   return tanggal.slice(0, 7);
 }
+
+const NAMA_BULAN = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
+export function bulanValid(teks: string): boolean {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(teks);
+}
+
+/** Geser bulan YYYY-MM sebanyak `n` bulan (boleh negatif). */
+export function geserBulan(bulan: string, n: number): string {
+  const [t, b] = bulan.split("-").map(Number);
+  const idx = t * 12 + (b - 1) + n;
+  const tahun = Math.floor(idx / 12);
+  return `${tahun}-${String((idx % 12) + 1).padStart(2, "0")}`;
+}
+
+/** "2026-12" menjadi "Desember 2026". */
+export function namaBulan(bulan: string): string {
+  const [t, b] = bulan.split("-").map(Number);
+  return `${NAMA_BULAN[b - 1]} ${t}`;
+}
+
+/** "2026-12-05" menjadi "5 Des". */
+export function tanggalPendek(tanggal: string): string {
+  return `${Number(tanggal.slice(8))} ${NAMA_BULAN[Number(tanggal.slice(5, 7)) - 1].slice(0, 3)}`;
+}

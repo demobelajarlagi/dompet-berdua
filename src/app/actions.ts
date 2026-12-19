@@ -4,7 +4,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ambilKonteks, adaDatabase, COOKIE_PENCATAT } from "@/lib/konteks";
 import { bacaRupiah } from "@/lib/rupiah";
-import { catatTransaksi, GalatTransaksi, type JenisTransaksi } from "@/lib/transaksi";
+import {
+  catatTransaksi,
+  GalatTransaksi,
+  hapusTransaksi,
+  ubahKategoriTransaksi,
+  type JenisTransaksi,
+} from "@/lib/transaksi";
 
 function teks(f: FormData, nama: string): string {
   const v = f.get(nama);
@@ -51,4 +57,42 @@ export async function catat(formData: FormData) {
     }
   }
   redirect(galat ? `/catat?galat=${galat}` : "/catat?ok=1");
+}
+
+/** Alamat kembali hanya boleh halaman daftar transaksi di aplikasi ini. */
+function alamatKembali(f: FormData): string {
+  const v = teks(f, "kembali");
+  return /^\/transaksi(\?[\w=&%.-]*)?$/.test(v) ? v : "/transaksi";
+}
+
+function dengan(alamat: string, kunci: string, nilai: string): string {
+  const u = new URL(alamat, "http://x");
+  u.searchParams.set(kunci, nilai);
+  return `${u.pathname}${u.search}`;
+}
+
+async function jalankan(f: FormData, kerja: (k: Awaited<ReturnType<typeof ambilKonteks>>) => Promise<void>) {
+  const kembali = alamatKembali(f);
+  if (!adaDatabase()) redirect(dengan(kembali, "galat", "DB_TIDAK_ADA"));
+  let galat: string | null = null;
+  try {
+    await kerja(await ambilKonteks());
+  } catch (e) {
+    if (e instanceof GalatTransaksi) galat = e.kode;
+    else {
+      console.error("Galat tak terduga di daftar transaksi:", (e as Error)?.name);
+      galat = "GALAT_SERVER";
+    }
+  }
+  redirect(galat ? dengan(kembali, "galat", galat) : kembali);
+}
+
+export async function ubahKategori(formData: FormData) {
+  await jalankan(formData, (k) =>
+    ubahKategoriTransaksi(k.db, k.keluarga.id, teks(formData, "id"), teks(formData, "kategori")),
+  );
+}
+
+export async function hapus(formData: FormData) {
+  await jalankan(formData, (k) => hapusTransaksi(k.db, k.keluarga.id, teks(formData, "id")));
 }

@@ -13,6 +13,8 @@ const PESAN: Record<string, string> = {
   PENCATAT_TIDAK_DITEMUKAN: "Pencatat tidak ditemukan.",
   SUMBER_DANA_TIDAK_DITEMUKAN: "Sumber dana tidak ditemukan.",
   KETERANGAN_TERLALU_PANJANG: "Keterangan terlalu panjang (maksimal 120 huruf).",
+  TRANSAKSI_TIDAK_DITEMUKAN: "Transaksi tidak ditemukan. Mungkin sudah dihapus.",
+  UANG_MASUK_TANPA_KATEGORI: "Uang masuk tidak punya kategori.",
   GALAT_SERVER: "Terjadi galat di server. Coba lagi sebentar lagi.",
 };
 
