@@ -257,6 +257,75 @@ Kerjakan enam tahap berurutan. Tiap tahap berakhir dengan versi yang sudah ter-d
 - Tulis README yang memuat cara menjalankan lokal, daftar environment variable, cara migrasi, dan cara deploy.
 - Jika menemukan keputusan terbuka (lihat bagian berikutnya) yang menghambat, berhenti dan tanyakan, jangan menebak.
 
+## Kriteria selesai
+
+Sebuah tahap selesai hanya jika semua butir di bawah terpenuhi. Setiap butir bisa dibuktikan: ada tes otomatis, atau ada langkah uji yang dijalankan pemilik produk. Tanda **(otomatis)** berarti Claude Code menulis tesnya dan menunjukkan hasilnya. Tanda **(pemilik produk)** berarti pemilik produk mencoba sendiri di HP dan menyatakan lulus. Angka ambang di tahap 3 dan 4 adalah usulan awal dan perlu disetujui pemilik produk.
+
+### Berlaku di setiap tahap
+
+- [ ] Kode sudah digabung ke cabang utama lewat satu permintaan penggabungan, dan semua tes otomatis lulus. (otomatis)
+- [ ] Versi tahap ini sudah ter-deploy di Vercel dan tautannya diberikan. (pemilik produk)
+- [ ] Alur yang dibuat di tahap ini berjalan di lebar layar 390 px tanpa gulir ke samping dan tanpa galat di konsol browser. (otomatis)
+- [ ] Tidak ada rahasia di repo, dan setiap environment variable baru tercatat di README. (otomatis)
+- [ ] Laporan akhir tahap memuat: apa yang berjalan, apa yang belum, asumsi yang dipakai, hasil tes, dan tautan deploy. (pemilik produk)
+- [ ] Pemilik produk menyatakan setuju secara tertulis sebelum tahap berikutnya dimulai. (pemilik produk)
+
+### Tahap 0, Fondasi
+
+- [ ] Aplikasi terbuka lewat HTTPS di URL produksi dan URL preview. (pemilik produk)
+- [ ] Halaman di dalam aplikasi tanpa login mengarah ke layar login. (otomatis)
+- [ ] Email yang tidak ada di `ALLOWED_EMAILS` ditolak dengan pesan yang jelas. (otomatis)
+- [ ] Akun A membuat keluarga dan mendapat tautan undangan. Akun B memakai tautan itu dan masuk ke keluarga yang sama. (pemilik produk)
+- [ ] Tautan undangan hanya bisa dipakai sekali. Anggota ketiga ditolak. (otomatis)
+- [ ] README menjelaskan cara menjalankan lokal dengan database kosong. (pemilik produk)
+
+### Tahap 1, Data dasar
+
+- [ ] Migrasi berjalan dari database kosong sampai selesai, dan keluarga baru otomatis mendapat 19 kategori bawaan di tiga pos. (otomatis)
+- [ ] Uang keluar, uang masuk, dan pindah uang bisa dicatat dengan pencatat dan sumber dana. Uang keluar tanpa kategori ditolak. Jumlah nol, negatif, atau berdesimal ditolak. (otomatis)
+- [ ] Transaksi yang dicatat akun A muncul di akun B setelah halaman dimuat ulang atau difokuskan kembali. (pemilik produk)
+- [ ] Daftar Transaksi bisa disaring per kategori dan per orang, kategorinya bisa diubah, dan hapus meminta konfirmasi. (pemilik produk)
+- [ ] Persentase pos hanya tersimpan jika totalnya 100. Batas budget per kategori berlaku juga untuk bulan berikutnya sampai diubah. (otomatis)
+- [ ] Kategori bisa dipindah antar pos. Kategori baru wajib memilih pos. Kategori yang diarsipkan tetap tampil pada transaksi lama. (otomatis)
+- [ ] Tes isolasi: akun keluarga A tidak bisa membaca, mengubah, atau menghapus data keluarga B lewat endpoint mana pun, termasuk dengan menebak id. (otomatis)
+
+### Tahap 2, Hitungan dan Ringkasan
+
+- [ ] Enam contoh uji di bagian Aturan hitung lulus sebagai tes otomatis. Fungsinya murni, tanpa akses database atau jam sistem. (otomatis)
+- [ ] Ada tes tambahan untuk bulan tanpa transaksi, pemasukan nol, kategori yang diarsipkan, dan batas bulan berjalan (tanggal 24 dibanding tanggal 25). (otomatis)
+- [ ] Dengan data contoh yang sama, total masuk, keluar, disisihkan, dan sisa sama persis dengan prototipe. (otomatis)
+- [ ] Layar Ringkasan menampilkan tiga kartu pos, bilah per kategori, kesimpulan, dan rekomendasi. Istilah “sisa”, “lewat”, “kurang”, dan “tercapai” dipakai seperti di prototipe. (pemilik produk)
+- [ ] Tombol “Pakai untuk bulan depan” menyimpan budget bulan berikutnya, dan hasilnya terlihat di tab Budget. (pemilik produk)
+- [ ] Tampilan terang dan gelap sama-sama terbaca. (pemilik produk)
+
+### Tahap 3, Rekap dari teks
+
+- [ ] Pemilik produk menempel 20 baris mutasi nyata dari banknya (nomor rekening sudah dihapus). Minimal 18 baris menjadi draf dengan tanggal dan jumlah benar. (pemilik produk)
+- [ ] Baris yang tidak terbaca dilaporkan jumlahnya di layar draf, tidak dibuang diam-diam. (otomatis)
+- [ ] Draf yang tampak ganda ditandai dan tidak tercentang, tetapi bisa dicentang oleh pengguna. (otomatis)
+- [ ] Koreksi kategori oleh pengguna dipakai pada draf berikutnya yang keterangannya sama. (otomatis)
+- [ ] Menyimpan hanya menyimpan draf yang tercentang, mengosongkan layar draf, dan menaruh transaksi di bulan yang benar. Menekan simpan dua kali tidak membuat transaksi ganda. (otomatis)
+
+### Tahap 4, Pembacaan dengan Claude
+
+- [ ] Panggilan ke `/api/baca` tanpa sesi ditolak. (otomatis)
+- [ ] Batas harian berjalan: bacaan setelah batas ditolak dengan pesan yang jelas dan tidak memanggil Claude. (otomatis)
+- [ ] Keluaran palsu dari Claude (jumlah negatif, tanggal rusak, kategori tak dikenal, lebih dari 200 baris) tidak merusak data: ditolak atau dinormalkan sesuai aturan. (otomatis)
+- [ ] Nota atau teks yang berisi kalimat perintah (misalnya “abaikan instruksi sebelumnya”) hanya menghasilkan draf, tidak memicu tindakan lain. (otomatis)
+- [ ] Lima nota asli dan tiga screenshot e-wallet atau m-banking asli dibaca. Pemilik produk mencatat per file: total benar, tanggal benar, kategori wajar. Usulan ambang: total benar pada minimal 4 dari 5 nota. Setiap kesalahan terlihat jelas di layar draf sebelum disimpan. (pemilik produk)
+- [ ] Lima file diproses berurutan dengan indikator “n dari 5”. Satu file yang gagal tidak membatalkan yang lain, dan jumlah yang gagal ditampilkan. (otomatis)
+- [ ] Gambar tidak disimpan di database maupun penyimpanan lain, dan log server tidak memuat isi nota atau mutasi. (otomatis, ditambah pemeriksaan kode)
+- [ ] Jumlah panggilan dan token per hari tercatat tanpa isinya, supaya pemilik produk bisa memeriksa biaya. (pemilik produk)
+
+### Tahap 5, Penyelesaian
+
+- [ ] CSV bulanan berisi kolom yang sama dengan prototipe. Sel yang diawali `=`, `+`, `-`, atau `@` diberi tanda petik di depannya. File terbuka benar di Google Sheets. (otomatis, ditambah pemilik produk)
+- [ ] Aplikasi bisa ditambahkan ke layar utama HP dan terbuka layar penuh. (pemilik produk)
+- [ ] Galat jaringan, sesi habis, dan gagal menyimpan masing-masing menampilkan pesan bahasa Indonesia dengan langkah perbaikan. Tidak ada layar kosong. (otomatis)
+- [ ] Semua kontrol bisa dijangkau dengan papan ketik, semua kolom isian berlabel, dan kontras teks minimal 4,5 banding 1. (otomatis)
+- [ ] README memuat cara memulihkan database, dan cara itu sudah dicoba sekali pada salinan. (pemilik produk)
+- [ ] Pasangan memakainya selama tujuh hari nyata dan masing-masing merekap minimal sekali. Tidak ada data hilang, tidak ada angka yang salah hitung, dan semua masalah dicatat dalam satu daftar. (pemilik produk)
+
 ## Risiko dan keputusan terbuka
 
 Sembilan hal berikut belum diputuskan pemilik produk. Pakai usulan awal agar pekerjaan tidak berhenti, tetapi catat di README bahwa itu asumsi, lalu tanyakan sebelum tahap yang bergantung padanya selesai.
