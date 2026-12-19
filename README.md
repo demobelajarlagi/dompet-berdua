@@ -10,7 +10,7 @@ Tahap 0 (Fondasi) sedang dikerjakan, satu fitur satu cabang:
 - [x] Proyek Next.js (TypeScript, Tailwind)
 - [x] Database Postgres dan migrasi
 - [x] Login Google untuk dua email
-- [ ] Buat keluarga dan undang pasangan
+- [x] Buat keluarga dan undang pasangan
 - [ ] Deploy ke Vercel
 
 ## Menjalankan lokal
@@ -32,7 +32,7 @@ npm test
 
 ## Database
 
-Skema ada di `src/db/schema.ts` (Drizzle ORM). Tabel saat ini: `household` dan `member`.
+Skema ada di `src/db/schema.ts` (Drizzle ORM). Tabel saat ini: `household`, `member`, dan `invitation`.
 Satu keluarga paling banyak dua anggota: peran `suami` dan `istri` masing-masing hanya boleh dipakai sekali per keluarga, dan satu akun hanya boleh di satu keluarga. Id akun di `member.user_id` adalah id dari penyedia login (klaim `sub` Google).
 
 Menjalankan lokal dengan database kosong:
@@ -53,6 +53,28 @@ npm run db:migrate
 Migrasi tidak pernah jalan otomatis saat build. Jalankan `npm run db:migrate` sendiri, terhadap `DATABASE_URL` yang dituju, sebelum atau sesudah deploy.
 
 Tes database (`npm test`) memakai PGlite di memori, jadi tidak butuh Postgres terpasang dan tidak menyentuh database asli.
+
+Tes keserentakan di Postgres sungguhan hanya jalan bila `TEST_DATABASE_URL` diisi (pakai database kosong khusus uji, bukan database keluarga):
+
+```bash
+TEST_DATABASE_URL=postgres://postgres:password@localhost:5432/dompet_uji npm test
+```
+
+## Keluarga dan undangan
+
+Alur (kode di `src/lib/household.ts`, tampilan di `src/app/page.tsx` dan `src/app/gabung/[code]/page.tsx`):
+
+1. Setelah login pertama kali, pengguna membuat keluarga: nama keluarga, peran (suami atau istri), dan nama tampilan.
+2. Pembuat keluarga menekan "Buat tautan undangan" dan mengirim tautan `/gabung/<kode>` ke pasangan.
+3. Pasangan membuka tautan, login Google (tautan diingat lewat `callbackUrl`), lalu memilih nama tampilan. Perannya otomatis kebalikan dari pengundang.
+
+Aturan:
+
+- Tautan sekali pakai dan berlaku 7 hari. Membuat tautan baru membatalkan tautan lama yang belum dipakai, jadi hanya ada satu tautan aktif per keluarga.
+- Satu keluarga paling banyak dua anggota (satu suami, satu istri). Anggota ketiga ditolak.
+- Satu akun hanya boleh di satu keluarga.
+- Memakai tautan berlangsung dalam satu transaksi. Bila gagal (keluarga penuh, akun sudah punya keluarga), tautan tetap belum terpakai. Dua permintaan serentak dengan tautan yang sama tidak bisa sama-sama berhasil.
+- Setiap server action memeriksa sesi sendiri.
 
 ## Login Google
 
@@ -100,4 +122,5 @@ Dipakai agar pekerjaan tidak berhenti. Perlu ditanyakan ke pemilik produk sebelu
 ## Catatan teknis
 
 - Versi Next.js di sini lebih baru dari yang umum dikenal. `AGENTS.md` menunjuk ke dokumentasi di `node_modules/next/dist/docs/`. Baca itu sebelum memakai API Next.js.
+- Next.js memakai Cache Components. Bagian yang membaca sesi, tanggal, atau nilai acak harus dibungkus `<Suspense>` dan memanggil `await connection()` lebih dulu, kalau tidak build atau prerender gagal.
 - Warna dan font mengikuti prototipe. Mode terang dan gelap mengikuti perangkat.
