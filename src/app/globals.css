@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* Warna mengikuti prototipe (prototype/index.html). Terang dan gelap ikut perangkat. */
+:root {
+  --bg: #f3f6f7;
+  --card: #ffffff;
+  --ink: #12262b;
+  --mute: #5b7076;
+  --line: #dbe4e6;
+  --accent: #0b6b70;
+  --accent-ink: #ffffff;
+  --soft: #e3f0f0;
+  --suami: #2f5fb3;
+  --istri: #a8437a;
+  --good: #1d7a4c;
+  --warn: #9a6200;
+  --bad: #b83232;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1719;
+    --card: #162326;
+    --ink: #e6f0f1;
+    --mute: #93a9ae;
+    --line: #283b3f;
+    --accent: #5cc4c4;
+    --accent-ink: #062325;
+    --soft: #1b3437;
+    --suami: #8fb2f0;
+    --istri: #ec98c4;
+    --good: #6fd19d;
+    --warn: #e6b04c;
+    --bad: #f28b82;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-soft: var(--soft);
+  --color-suami: var(--suami);
+  --color-istri: var(--istri);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
