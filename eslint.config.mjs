@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Skrip uji manual yang memakai require (CommonJS).
+    "e2e/**",
   ]),
 ]);
 
