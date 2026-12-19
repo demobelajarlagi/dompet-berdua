@@ -9,7 +9,7 @@ Tahap 0 (Fondasi) sedang dikerjakan, satu fitur satu cabang:
 
 - [x] Proyek Next.js (TypeScript, Tailwind)
 - [x] Database Postgres dan migrasi
-- [ ] Login Google untuk dua email
+- [x] Login Google untuk dua email
 - [ ] Buat keluarga dan undang pasangan
 - [ ] Deploy ke Vercel
 
@@ -54,6 +54,21 @@ Migrasi tidak pernah jalan otomatis saat build. Jalankan `npm run db:migrate` se
 
 Tes database (`npm test`) memakai PGlite di memori, jadi tidak butuh Postgres terpasang dan tidak menyentuh database asli.
 
+## Login Google
+
+Login memakai Auth.js (`next-auth` v5) dengan Google. Sesi disimpan di cookie, bukan di database. Hanya email di `ALLOWED_EMAILS` yang boleh masuk, dan email itu harus terverifikasi oleh Google. Email lain ditolak dengan pesan di layar `/masuk`. Daftar email ada di environment variable, bukan di repo.
+
+Semua halaman selain `/masuk` mengarah ke `/masuk` bila belum masuk. API selain `/api/auth/*` menjawab 401. Aturannya ada di `src/lib/access.ts` dan dijalankan oleh `src/proxy.ts`.
+
+Membuat OAuth client:
+
+1. Buka Google Cloud Console, pilih atau buat proyek, lalu buka APIs & Services, Credentials.
+2. Buat OAuth client ID bertipe Web application. Jika diminta, isi layar persetujuan OAuth dengan jenis External dan tambahkan kedua email sebagai test user.
+3. Isi Authorized redirect URIs: `http://localhost:3000/api/auth/callback/google` untuk lokal, dan `https://<domain-produksi>/api/auth/callback/google` untuk Vercel.
+4. Salin Client ID dan secret ke `AUTH_GOOGLE_ID` dan `AUTH_GOOGLE_SECRET` (di `.env.local` untuk lokal, di pengaturan Environment Variables Vercel untuk produksi).
+
+Catatan: selama layar persetujuan berstatus Testing, hanya test user yang bisa masuk dan sesi Google dapat kedaluwarsa lebih cepat. Untuk dua orang itu cukup.
+
 ## Environment variable
 
 Lihat `.env.example`. Setiap variabel baru dicatat di sini saat fiturnya ditambahkan.
@@ -61,6 +76,10 @@ Lihat `.env.example`. Setiap variabel baru dicatat di sini saat fiturnya ditamba
 | Variabel | Fungsi | Sejak |
 | --- | --- | --- |
 | `DATABASE_URL` | Alamat database Postgres | Fitur 0-2 |
+| `AUTH_SECRET` | Rahasia penanda cookie sesi. Buat dengan `openssl rand -base64 32` | Fitur 0-3 |
+| `AUTH_GOOGLE_ID` | Client ID OAuth Google | Fitur 0-3 |
+| `AUTH_GOOGLE_SECRET` | Client secret OAuth Google | Fitur 0-3 |
+| `ALLOWED_EMAILS` | Dua email yang boleh masuk, dipisah koma. Huruf besar/kecil tidak dibedakan | Fitur 0-3 |
 
 ## Asumsi (dari bagian "Risiko dan keputusan terbuka" di HANDOFF.md)
 
